@@ -1,27 +1,38 @@
-import type { Context, Config } from "@netlify/functions";
-
 const TELEGRAM_TOKEN = "8927469633:AAGfy0E4W4pzCf8MMbq3Te7afYAQ0xPsnto";
 const ELEVEN_API_KEY = "sk_879ea65101aedeeb65f670c10a47d0cf7f05ef5725da67f2";
 const TG_API = `https://api.telegram.org/bot${TELEGRAM_TOKEN}`;
 
-export default async (req: Request, context: Context) => {
+module.exports = async (req, res) => {
   if (req.method !== "POST") {
-    return new Response("ok");
+    res.status(200).send("ok");
+    return;
   }
 
   try {
-    const update = await req.json();
+    const update = req.body;
     const message = update && update.message;
 
     if (!message) {
-      return new Response("ok");
+      res.status(200).send("ok");
+      return;
     }
 
     const chatId = message.chat.id;
     const voice = message.voice || message.audio;
 
     if (!voice) {
-      return new Response("ok");
+      if (message.text) {
+        await fetch(`${TG_API}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: chatId,
+            text: "یه ویس برام بفرست تا برات متنش کنم 🎙️",
+          }),
+        });
+      }
+      res.status(200).send("ok");
+      return;
     }
 
     // 1) resolve file path on Telegram servers
@@ -56,13 +67,9 @@ export default async (req: Request, context: Context) => {
       body: JSON.stringify({ chat_id: chatId, text }),
     });
 
-    return new Response("ok");
+    res.status(200).send("ok");
   } catch (err) {
     console.error(err);
-    return new Response("ok");
+    res.status(200).send("ok");
   }
-};
-
-export const config: Config = {
-  path: "/webhook",
 };
